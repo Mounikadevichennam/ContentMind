@@ -5,12 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-# Root ContentMind folder ni Python path lo add chesthunnam (ai_engine import avvadaniki)
+# Root ContentMind folder ni Python path lo add chesthunnam (ai_engine & hindsight_engine import avvadaniki)
 ROOT_DIR = Path(__file__).resolve().parents[3]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from ai_engine.strategy import generate_post, generate_strategy
+from hindsight_engine.memory_service import recall_memories, reflect_insights, retain_memory
 from app.database import get_db
 from app.models import Brand, Campaign, GeneratedContent
 
@@ -58,7 +59,7 @@ def _campaigns_to_memories(campaigns: List[Campaign]) -> list[dict[str, Any]]:
     return memories
 
 
-# 1. AI Post & Caption Generate chesi Supabase lo save cheyadaniki
+# 1. AI Post & Caption Generate chesi Hindsight Memory + Supabase lo save cheyadaniki
 @router.post("/post/{brand_id}")
 def create_ai_post(
     brand_id: int,
@@ -69,22 +70,27 @@ def create_ai_post(
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
 
+    # Hindsight Memory nundi relevant past learnings recall chesthunnam
+    query = f"{req.platform} {req.content_type} {req.topic} {req.goal}"
+    hindsight_memories = recall_memories(brand_id=brand_id, query=query, limit=5)
+
+    # Supabase lo unna past campaigns kuda backup context ga theesukuntunnam
     past_campaigns = (
         db.query(Campaign)
         .filter(Campaign.brand_id == brand_id)
         .order_by(Campaign.engagement_rate.desc())
-        .limit(10)
+        .limit(5)
         .all()
     )
+    combined_memories = hindsight_memories + _campaigns_to_memories(past_campaigns)
 
     brand_dict = _brand_to_dict(brand)
-    memories = _campaigns_to_memories(past_campaigns)
     request_params = req.model_dump()
 
     try:
         ai_result = generate_post(
             brand=brand_dict,
-            memories=memories,
+            memories=combined_memories,
             request_params=request_params,
         )
     except Exception as exc:
@@ -110,6 +116,18 @@ def create_ai_post(
     db.commit()
     db.refresh(saved_record)
 
+    # Generate ayina kotha post ni Hindsight memory lo retain chesthunnam
+    retain_memory(
+        brand_id=brand_id,
+        content=f"Generated {req.platform} {req.content_type} on '{req.topic}': {ai_result.get('hook', '')}",
+        metadata={
+            "type": "generated_post",
+            "platform": req.platform,
+            "content_type": req.content_type,
+            "topic": req.topic,
+        },
+    )
+
     return {
         "id": saved_record.id,
         "brand_id": brand_id,
@@ -119,7 +137,7 @@ def create_ai_post(
     }
 
 
-# 2. Next Week Content Strategy Generate cheyadaniki
+# 2. Hindsight Reflect Insights tho Next Week Content Strategy Generate cheyadaniki
 @router.post("/strategy/{brand_id}")
 def create_weekly_strategy(brand_id: int, db: Session = Depends(get_db)):
     brand = db.query(Brand).filter(Brand.id == brand_id).first()
@@ -133,22 +151,19 @@ def create_weekly_strategy(brand_id: int, db: Session = Depends(get_db)):
         .all()
     )
 
-    if campaigns:
-        avg_er = round(sum(c.engagement_rate for c in campaigns) / len(campaigns), 2)
-        insights = {
-            "total_past_campaigns": len(campaigns),
-            "average_engagement_rate": f"{avg_er}%",
-            "top_performing_posts": [
-                {"platform": c.platform, "type": c.content_type, "topic": c.topic, "er": f"{c.engagement_rate}%"}
-                for c in campaigns[:3]
-            ],
-            "lowest_performing_posts": [
-                {"platform": c.platform, "type": c.content_type, "topic": c.topic, "er": f"{c.engagement_rate}%"}
-                for c in campaigns[-2:]
-            ],
+    campaigns_data = [
+        {
+            "platform": c.platform,
+            "format": c.content_type,
+            "topic": c.topic,
+            "engagement_rate": c.engagement_rate or 0.0,
+            "feedback": c.audience_feedback or "",
         }
-    else:
-        insights = {}
+        for c in campaigns
+    ]
+
+    # Hindsight reflect_insights dwara top_formats, flop_patterns, content_gaps analyze chesthunnam
+    insights = reflect_insights(brand_id=brand_id, campaigns_data=campaigns_data)
 
     try:
         strategy = generate_strategy(brand=_brand_to_dict(brand), insights=insights)
