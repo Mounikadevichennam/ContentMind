@@ -1,0 +1,1 @@
+"""ContentMind API application."""
