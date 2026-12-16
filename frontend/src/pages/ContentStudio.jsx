@@ -1,3 +1,4 @@
+// Owner: Manohar. Purpose: render the content studio page.
 export default function ContentStudio() {
   return (
     <section>

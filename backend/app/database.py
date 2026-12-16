@@ -1,3 +1,5 @@
+"""PostgreSQL connection setup. Owner: Mounika."""
+
 import os
 
 from dotenv import load_dotenv

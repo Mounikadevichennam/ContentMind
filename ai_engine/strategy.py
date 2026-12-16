@@ -1,1 +1,1 @@
-"""Content strategy generation entry point."""
+"""Content strategy generation entry point. Owner: Madhulika."""

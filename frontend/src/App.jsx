@@ -1,3 +1,4 @@
+// Owner: Manohar. Purpose: compose the ContentMind UI and page navigation.
 import { useState } from "react";
 import BrandSetup from "./pages/BrandSetup.jsx";
 import ContentStudio from "./pages/ContentStudio.jsx";

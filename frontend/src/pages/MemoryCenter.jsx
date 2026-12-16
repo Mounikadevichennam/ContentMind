@@ -1,3 +1,4 @@
+// Owner: Manohar. Purpose: render the memory center page.
 export default function MemoryCenter() {
   return (
     <section>

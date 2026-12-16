@@ -1,3 +1,4 @@
+// Owner: Manohar. Purpose: render the strategy dashboard page.
 export default function Dashboard() {
   return (
     <section>

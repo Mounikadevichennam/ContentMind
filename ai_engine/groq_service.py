@@ -1,1 +1,1 @@
-"""Groq LLM integration entry point."""
+"""Groq LLM integration entry point. Owner: Madhulika."""
