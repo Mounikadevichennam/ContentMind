@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 import app.models  # noqa: F401 - models register avvadaniki
-from app.routes import brands, campaigns
+from app.routes import brands, campaigns, generate
 
 if engine is not None:
     Base.metadata.create_all(bind=engine)
@@ -28,6 +28,7 @@ app.add_middleware(
 # API routes ni main server ki link chesthunnam
 app.include_router(brands.router)
 app.include_router(campaigns.router)
+app.include_router(generate.router)
 
 
 @app.get("/health")
