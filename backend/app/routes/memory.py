@@ -2,7 +2,7 @@
 
 import sys
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 # Root ContentMind folder ni Python path lo add chesthunnam (hindsight_engine import avvadaniki)
@@ -11,17 +11,20 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from app.database import get_db
-from app.models import Brand, Campaign
+from app.models import Campaign, User
+from app.security import get_current_user, require_owned_brand
 from hindsight_engine.memory_service import recall_memories, reflect_insights
 
 router = APIRouter(prefix="/api/memory", tags=["Hindsight Memory"])
 
 
 @router.get("/insights/{brand_id}")
-def get_brand_memory_insights(brand_id: int, db: Session = Depends(get_db)):
-    brand = db.query(Brand).filter(Brand.id == brand_id).first()
-    if not brand:
-        raise HTTPException(status_code=404, detail="Brand not found")
+def get_brand_memory_insights(
+    brand_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    brand = require_owned_brand(brand_id, current_user, db)
 
     campaigns = (
         db.query(Campaign)

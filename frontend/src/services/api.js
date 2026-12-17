@@ -1,6 +1,40 @@
-// Owner: Manohar. Purpose: provide the frontend API client.
+// Owner: Manohar. Purpose: provide the frontend API client with JWT auth.
 
 import axios from "axios";
+
+// ------------------------------------
+// Auth Session Helpers
+// ------------------------------------
+
+export const TOKEN_KEY = "contentmind_token";
+export const USER_KEY = "contentmind_user";
+
+export const getAuthToken = () => localStorage.getItem(TOKEN_KEY);
+
+export const saveAuthSession = (token, user) => {
+  if (!token || !user || typeof user !== "object") {
+    throw new Error("Invalid authentication response from server.");
+  }
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+};
+
+export const clearAuthSession = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+};
+
+export const hasAuthSession = () => {
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const rawUser = localStorage.getItem(USER_KEY);
+    if (!token || !rawUser) return false;
+    const parsed = JSON.parse(rawUser);
+    return Boolean(parsed && typeof parsed === "object" && !Array.isArray(parsed));
+  } catch {
+    return false;
+  }
+};
 
 // ------------------------------------
 // API Configuration
@@ -20,12 +54,44 @@ const api = axios.create({
 });
 
 // ------------------------------------
+// Request Interceptor (Attach JWT)
+// ------------------------------------
+
+api.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// ------------------------------------
 // Response Interceptor
 // ------------------------------------
 
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || "";
+    const isAuthFormRoute =
+      url.includes("/api/auth/login") ||
+      url.includes("/api/auth/register") ||
+      url.includes("/api/auth/forgot-password") ||
+      url.includes("/api/auth/reset-password");
+
+    if (status === 401 && !isAuthFormRoute) {
+      clearAuthSession();
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname !== "/login" &&
+        window.location.pathname !== "/register"
+      ) {
+        window.location.replace("/login");
+      }
+    }
+
     const message =
       error.response?.data?.detail ||
       error.response?.data?.message ||
@@ -56,6 +122,10 @@ export const loginUser = async (credentials) => {
   return api.post("/api/auth/login", credentials);
 };
 
+export const getCurrentUser = async () => {
+  return api.get("/api/auth/me");
+};
+
 export const forgotPassword = async (email) => {
   return api.post("/api/auth/forgot-password", { email });
 };
@@ -74,6 +144,10 @@ export const resetPassword = async ({ email, otp, new_password }) => {
 
 export const createBrand = async (brandData) => {
   return api.post("/api/brands/", brandData);
+};
+
+export const getBrands = async () => {
+  return api.get("/api/brands/");
 };
 
 export const getLatestBrand = async () => {

@@ -13,7 +13,8 @@ if str(ROOT_DIR) not in sys.path:
 from ai_engine.strategy import generate_post, generate_strategy
 from hindsight_engine.memory_service import recall_memories, reflect_insights, retain_memory
 from app.database import get_db
-from app.models import Brand, Campaign, GeneratedContent
+from app.models import Brand, Campaign, GeneratedContent, User
+from app.security import get_current_user, require_owned_brand
 
 router = APIRouter(prefix="/api/generate", tags=["AI Content & Strategy"])
 
@@ -65,10 +66,9 @@ def create_ai_post(
     brand_id: int,
     req: PostGenerateRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    brand = db.query(Brand).filter(Brand.id == brand_id).first()
-    if not brand:
-        raise HTTPException(status_code=404, detail="Brand not found")
+    brand = require_owned_brand(brand_id, current_user, db)
 
     # Hindsight Memory nundi relevant past learnings recall chesthunnam
     query = f"{req.platform} {req.content_type} {req.topic} {req.goal}"
@@ -139,10 +139,12 @@ def create_ai_post(
 
 # 2. Hindsight Reflect Insights tho Next Week Content Strategy Generate cheyadaniki
 @router.post("/strategy/{brand_id}")
-def create_weekly_strategy(brand_id: int, db: Session = Depends(get_db)):
-    brand = db.query(Brand).filter(Brand.id == brand_id).first()
-    if not brand:
-        raise HTTPException(status_code=404, detail="Brand not found")
+def create_weekly_strategy(
+    brand_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    brand = require_owned_brand(brand_id, current_user, db)
 
     campaigns = (
         db.query(Campaign)
@@ -175,7 +177,12 @@ def create_weekly_strategy(brand_id: int, db: Session = Depends(get_db)):
 
 # 3. Brand kosam generate ayina past AI posts history chudadaniki
 @router.get("/history/{brand_id}")
-def get_generated_history(brand_id: int, db: Session = Depends(get_db)):
+def get_generated_history(
+    brand_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_owned_brand(brand_id, current_user, db)
     return (
         db.query(GeneratedContent)
         .filter(GeneratedContent.brand_id == brand_id)

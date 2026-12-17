@@ -1,13 +1,35 @@
 """SQLAlchemy models. Owner: Mounika."""
-from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+
+from datetime import datetime, timezone
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+)
 from app.database import Base
+
+
+def _utc_now_naive() -> datetime:
+    """Return current UTC time without tzinfo to match naive DB DateTime columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Brand(Base):
     __tablename__ = "brands"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     brand_name = Column(String(150), nullable=False)
     industry = Column(String(100), nullable=False)
     target_audience = Column(Text, nullable=False)
@@ -15,7 +37,7 @@ class Brand(Base):
     platforms = Column(JSON, default=list)
     marketing_goals = Column(JSON, default=list)
     products = Column(JSON, default=list)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now_naive)
 
 
 class Campaign(Base):
@@ -51,7 +73,7 @@ class GeneratedContent(Base):
     hook = Column(Text, nullable=True)
     strategy_reasoning = Column(Text, nullable=True)
     memory_used = Column(JSON, default=list)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now_naive)
 
 
 class User(Base):
@@ -61,7 +83,7 @@ class User(Base):
     name = Column(String(120), nullable=False)
     email = Column(String(255), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now_naive)
 
 
 class PasswordResetOTP(Base):
@@ -73,4 +95,4 @@ class PasswordResetOTP(Base):
     expires_at = Column(DateTime, nullable=False)
     used = Column(Boolean, default=False, nullable=False)
     attempts = Column(Integer, default=0, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now_naive)

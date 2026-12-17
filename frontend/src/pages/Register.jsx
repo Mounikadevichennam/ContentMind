@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registerUser } from "../services/api";
+import {
+  clearAuthSession,
+  hasAuthSession,
+  registerUser,
+  saveAuthSession,
+} from "../services/api";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -11,9 +16,25 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (hasAuthSession()) {
+      navigate("/dashboard", { replace: true });
+    } else {
+      clearAuthSession();
+    }
+  }, [navigate]);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+
+    const cleanedName = name.trim();
+    const cleanedEmail = email.trim();
+
+    if (!cleanedName) {
+      setError("Full name is required.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match!");
@@ -27,9 +48,13 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const data = await registerUser({ name, email, password });
-      localStorage.setItem("contentmind_user", JSON.stringify(data.user));
-      navigate("/dashboard");
+      const data = await registerUser({
+        name: cleanedName,
+        email: cleanedEmail,
+        password,
+      });
+      saveAuthSession(data.access_token, data.user);
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Registration failed. Please try again.");
     } finally {
@@ -89,7 +114,9 @@ export default function Register() {
               </label>
               <input
                 type="text"
+                autoComplete="name"
                 required
+                maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your full name"
@@ -103,7 +130,9 @@ export default function Register() {
               </label>
               <input
                 type="email"
+                autoComplete="email"
                 required
+                maxLength={255}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
@@ -117,8 +146,10 @@ export default function Register() {
               </label>
               <input
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={8}
+                maxLength={256}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
@@ -132,7 +163,9 @@ export default function Register() {
               </label>
               <input
                 type="password"
+                autoComplete="new-password"
                 required
+                maxLength={256}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Enter your password again"

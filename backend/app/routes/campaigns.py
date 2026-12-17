@@ -14,7 +14,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from app.database import get_db
-from app.models import Brand, Campaign
+from app.models import Campaign, User
+from app.security import get_current_user, require_owned_brand
 from hindsight_engine.memory_service import retain_memory
 
 logger = logging.getLogger(__name__)
@@ -46,10 +47,9 @@ async def upload_campaigns_csv(
     brand_id: int,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    brand = db.query(Brand).filter(Brand.id == brand_id).first()
-    if not brand:
-        raise HTTPException(status_code=404, detail="Brand not found. Create a brand first.")
+    require_owned_brand(brand_id, current_user, db)
 
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Please upload a valid .csv file")
@@ -135,7 +135,12 @@ async def upload_campaigns_csv(
 
 
 @router.get("/{brand_id}", response_model=List[CampaignResponse])
-def get_brand_campaigns(brand_id: int, db: Session = Depends(get_db)):
+def get_brand_campaigns(
+    brand_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_owned_brand(brand_id, current_user, db)
     return (
         db.query(Campaign)
         .filter(Campaign.brand_id == brand_id)

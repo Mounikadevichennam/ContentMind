@@ -7,3 +7,7 @@ python-dotenv
 pandas
 pydantic
 groq
+PyJWT
+alembic
+httpxpsycopg[binary]
+python-multipart

@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { loginUser, forgotPassword, resetPassword } from "../services/api";
+import {
+  clearAuthSession,
+  forgotPassword,
+  hasAuthSession,
+  loginUser,
+  resetPassword,
+  saveAuthSession,
+} from "../services/api";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -21,17 +28,10 @@ export default function Login() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("contentmind_user");
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        navigate("/dashboard", { replace: true });
-      } else {
-        localStorage.removeItem("contentmind_user");
-      }
-    } catch {
-      localStorage.removeItem("contentmind_user");
+    if (hasAuthSession()) {
+      navigate("/dashboard", { replace: true });
+    } else {
+      clearAuthSession();
     }
   }, [navigate]);
 
@@ -57,7 +57,7 @@ export default function Login() {
 
     try {
       const data = await loginUser({ email: email.trim(), password });
-      localStorage.setItem("contentmind_user", JSON.stringify(data.user));
+      saveAuthSession(data.access_token, data.user);
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Invalid email or password.");
