@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser, forgotPassword, resetPassword } from "../services/api";
 
@@ -16,8 +16,32 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("contentmind_user");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        navigate("/dashboard", { replace: true });
+      } else {
+        localStorage.removeItem("contentmind_user");
+      }
+    } catch {
+      localStorage.removeItem("contentmind_user");
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = setTimeout(() => {
+      setResendCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   function switchMode(nextMode) {
     setError("");
@@ -34,7 +58,7 @@ export default function Login() {
     try {
       const data = await loginUser({ email: email.trim(), password });
       localStorage.setItem("contentmind_user", JSON.stringify(data.user));
-      navigate("/dashboard");
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Invalid email or password.");
     } finally {
@@ -55,6 +79,7 @@ export default function Login() {
       setOtp("");
       setNewPassword("");
       setConfirmNewPassword("");
+      setResendCooldown(30);
       setSuccess(
         data.message ||
           "If an account exists with this email, a 6-digit reset code has been sent."
@@ -68,6 +93,8 @@ export default function Login() {
   }
 
   async function handleResendCode() {
+    if (resendCooldown > 0) return;
+
     const cleanedEmail = email.trim();
     if (!cleanedEmail) {
       setError("Please enter your email address first.");
@@ -80,6 +107,7 @@ export default function Login() {
 
     try {
       const data = await forgotPassword(cleanedEmail);
+      setResendCooldown(30);
       setSuccess(
         data.message || "A new 6-digit reset code has been sent to your email."
       );
@@ -122,6 +150,7 @@ export default function Login() {
       setNewPassword("");
       setConfirmNewPassword("");
       setPassword("");
+      setResendCooldown(0);
       setMode("login");
       setSuccess(
         data.message ||
@@ -196,6 +225,7 @@ export default function Login() {
                 </label>
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -211,6 +241,7 @@ export default function Login() {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -268,6 +299,7 @@ export default function Login() {
                 </label>
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -309,6 +341,7 @@ export default function Login() {
                 </label>
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -324,11 +357,15 @@ export default function Login() {
                   </label>
                   <button
                     type="button"
-                    disabled={resending || loading}
+                    disabled={resending || loading || resendCooldown > 0}
                     onClick={handleResendCode}
                     className="text-xs font-bold text-orange-600 hover:underline disabled:opacity-50"
                   >
-                    {resending ? "Sending..." : "Resend Code"}
+                    {resending
+                      ? "Sending..."
+                      : resendCooldown > 0
+                        ? `Resend in ${resendCooldown}s`
+                        : "Resend Code"}
                   </button>
                 </div>
                 <input
@@ -353,6 +390,7 @@ export default function Login() {
                 <div className="relative">
                   <input
                     type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={newPassword}
@@ -376,6 +414,7 @@ export default function Login() {
                 </label>
                 <input
                   type={showNewPassword ? "text" : "password"}
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={confirmNewPassword}

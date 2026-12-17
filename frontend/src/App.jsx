@@ -1,8 +1,6 @@
-
-
-
 // Owner: Manohar. Purpose: compose the ContentMind UI and page navigation.
 
+import { useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -24,50 +22,114 @@ import "./App.css";
 
 
 // ==========================================
+// AUTH HELPER
+// ==========================================
+
+function isAuthenticated() {
+  try {
+    const raw = localStorage.getItem("contentmind_user");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && typeof parsed === "object");
+  } catch {
+    localStorage.removeItem("contentmind_user");
+    return false;
+  }
+}
+
+function ProtectedRoute({ children }) {
+  if (!isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+
+// ==========================================
 // LANDING PAGE
 // ==========================================
 
 function LandingPage() {
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const loggedIn = isAuthenticated();
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#f8f7f3] text-[#171717]">
 
       {/* NAVBAR */}
-      <header className="relative z-20 mx-auto flex max-w-[1440px] items-center justify-between px-6 py-6 md:px-12 lg:px-16">
+      <header className="relative z-20 mx-auto max-w-[1440px] px-6 py-6 md:px-12 lg:px-16">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ed683c] text-xl font-black text-white">
+              C
+            </div>
 
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ed683c] text-xl font-black text-white">
-            C
+            <span className="text-2xl font-extrabold tracking-tight">
+              Content<span className="text-[#ed683c]">Mind.</span>
+            </span>
+          </Link>
+
+          <nav className="hidden items-center gap-9 text-sm font-semibold text-gray-600 md:flex">
+            <a href="#home" className="text-[#ed683c]">Home</a>
+            <a href="#features" className="transition hover:text-[#ed683c]">Features</a>
+            <a href="#about" className="transition hover:text-[#ed683c]">About</a>
+            <a href="#how-it-works" className="transition hover:text-[#ed683c]">How It Works</a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => navigate(loggedIn ? "/dashboard" : "/login")}
+              className="hidden rounded-full px-5 py-3 text-sm font-bold text-gray-700 transition hover:text-[#ed683c] sm:inline-block"
+            >
+              {loggedIn ? "Dashboard" : "Login"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/register")}
+              className="hidden rounded-full bg-[#ed683c] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-1 hover:bg-[#d9542c] sm:inline-block"
+            >
+              Get Started →
+            </button>
+
+            <button
+              type="button"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-lg font-bold text-gray-700 md:hidden"
+            >
+              {mobileMenuOpen ? "✕" : "☰"}
+            </button>
           </div>
-
-          <span className="text-2xl font-extrabold tracking-tight">
-            Content<span className="text-[#ed683c]">Mind.</span>
-          </span>
-        </Link>
-
-        <nav className="hidden items-center gap-9 text-sm font-semibold text-gray-600 md:flex">
-          <a href="#home" className="text-[#ed683c]">Home</a>
-          <a href="#features" className="transition hover:text-[#ed683c]">Features</a>
-          <a href="#about" className="transition hover:text-[#ed683c]">About</a>
-          <a href="#how-it-works" className="transition hover:text-[#ed683c]">How It Works</a>
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate("/login")}
-            className="rounded-full px-5 py-3 text-sm font-bold text-gray-700 transition hover:text-[#ed683c]"
-          >
-            Login
-          </button>
-
-          <button
-            onClick={() => navigate("/register")}
-            className="rounded-full bg-[#ed683c] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-1 hover:bg-[#d9542c]"
-          >
-            Get Started →
-          </button>
         </div>
+
+        {mobileMenuOpen && (
+          <nav className="mt-4 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-sm font-semibold text-gray-700 shadow-lg md:hidden">
+            <a href="#home" onClick={() => setMobileMenuOpen(false)} className="text-[#ed683c]">Home</a>
+            <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
+            <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
+            <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+            <div className="mt-2 flex gap-2 border-t border-gray-100 pt-3 sm:hidden">
+              <button
+                type="button"
+                onClick={() => navigate(loggedIn ? "/dashboard" : "/login")}
+                className="flex-1 rounded-full border border-gray-200 px-4 py-2.5 text-center font-bold text-gray-700"
+              >
+                {loggedIn ? "Dashboard" : "Login"}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="flex-1 rounded-full bg-[#ed683c] px-4 py-2.5 text-center font-bold text-white"
+              >
+                Get Started
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* HERO */}
@@ -100,6 +162,7 @@ function LandingPage() {
             <div className="mt-9 flex flex-wrap items-center gap-4">
 
               <button
+                type="button"
                 onClick={() => navigate("/register")}
                 className="rounded-full bg-[#ed683c] px-8 py-4 font-bold text-white shadow-xl shadow-orange-200 transition hover:-translate-y-1 hover:bg-[#d9542c]"
               >
@@ -119,17 +182,17 @@ function LandingPage() {
             <div className="mt-14 grid max-w-xl grid-cols-3 gap-4 border-t border-gray-200 pt-7">
 
               <div>
-                <h3 className="text-3xl font-black">AI</h3>
+                <p className="text-3xl font-black">AI</p>
                 <p className="mt-1 text-xs text-gray-500">Smart Strategy</p>
               </div>
 
               <div>
-                <h3 className="text-3xl font-black">24/7</h3>
+                <p className="text-3xl font-black">24/7</p>
                 <p className="mt-1 text-xs text-gray-500">AI Assistance</p>
               </div>
 
               <div>
-                <h3 className="text-3xl font-black">∞</h3>
+                <p className="text-3xl font-black">∞</p>
                 <p className="mt-1 text-xs text-gray-500">Content Ideas</p>
               </div>
 
@@ -137,77 +200,83 @@ function LandingPage() {
           </div>
 
           {/* RIGHT VISUAL */}
-          <div className="relative mx-auto flex min-h-[480px] w-full max-w-[580px] items-center justify-center lg:min-h-[600px]">
+          <div className="relative mx-auto flex w-full max-w-[580px] flex-col items-center justify-center lg:min-h-[600px]">
 
-            <div className="absolute h-[390px] w-[390px] rounded-full bg-[#f8d5c4] blur-3xl md:h-[480px] md:w-[480px]" />
+            <div className="relative flex h-[370px] w-full items-center justify-center sm:h-[490px] lg:h-[600px]">
 
-            <div className="absolute h-[390px] w-[390px] rounded-full border border-[#ed683c]/30 md:h-[490px] md:w-[490px]" />
+              <div className="absolute h-[320px] w-[320px] rounded-full bg-[#f8d5c4] blur-3xl sm:h-[390px] sm:w-[390px] md:h-[480px] md:w-[480px]" />
 
-            <div className="absolute h-[310px] w-[310px] rounded-full border border-[#ed683c]/30 md:h-[390px] md:w-[390px]" />
+              <div className="absolute h-[320px] w-[320px] rounded-full border border-[#ed683c]/30 sm:h-[390px] sm:w-[390px] md:h-[490px] md:w-[490px]" />
 
-            {/* Main AI artwork */}
-            <div className="relative flex h-[330px] w-[270px] items-center justify-center overflow-hidden rounded-[48%_48%_35%_35%] border border-white/70 bg-gradient-to-br from-[#18212b] via-[#35404b] to-[#0d1119] shadow-2xl md:h-[440px] md:w-[350px]">
+              <div className="absolute h-[260px] w-[260px] rounded-full border border-[#ed683c]/30 sm:h-[310px] sm:w-[310px] md:h-[390px] md:w-[390px]" />
 
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#f18a58_0%,transparent_42%)] opacity-80" />
+              {/* Main AI artwork */}
+              <div className="relative flex h-[330px] w-[270px] items-center justify-center overflow-hidden rounded-[48%_48%_35%_35%] border border-white/70 bg-gradient-to-br from-[#18212b] via-[#35404b] to-[#0d1119] shadow-2xl md:h-[440px] md:w-[350px]">
 
-              <div className="absolute left-[-20%] top-[25%] h-20 w-[140%] rotate-[-15deg] rounded-full border-[9px] border-[#ed683c] shadow-[0_0_35px_#ed683c]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#f18a58_0%,transparent_42%)] opacity-80" />
 
-              <div className="absolute bottom-[-25%] h-[75%] w-[90%] rounded-t-[50%] bg-gradient-to-br from-[#53616e] to-[#111821]" />
+                <div className="absolute left-[-20%] top-[25%] h-20 w-[140%] rotate-[-15deg] rounded-full border-[9px] border-[#ed683c] shadow-[0_0_35px_#ed683c]" />
 
-              <div className="absolute top-[23%] h-[48%] w-[64%] rounded-[48%] bg-gradient-to-br from-[#d8b39b] via-[#8c746b] to-[#29313a] shadow-2xl">
+                <div className="absolute bottom-[-25%] h-[75%] w-[90%] rounded-t-[50%] bg-gradient-to-br from-[#53616e] to-[#111821]" />
 
-                <div className="absolute left-[15%] top-[42%] h-3 w-8 rounded-full bg-[#171b20]" />
-                <div className="absolute right-[15%] top-[42%] h-3 w-8 rounded-full bg-[#171b20]" />
-                <div className="absolute bottom-[17%] left-[35%] h-1 w-[30%] rounded-full bg-[#302421]" />
+                <div className="absolute top-[23%] h-[48%] w-[64%] rounded-[48%] bg-gradient-to-br from-[#d8b39b] via-[#8c746b] to-[#29313a] shadow-2xl">
+
+                  <div className="absolute left-[15%] top-[42%] h-3 w-8 rounded-full bg-[#171b20]" />
+                  <div className="absolute right-[15%] top-[42%] h-3 w-8 rounded-full bg-[#171b20]" />
+                  <div className="absolute bottom-[17%] left-[35%] h-1 w-[30%] rounded-full bg-[#302421]" />
+
+                </div>
+
+                <div className="absolute right-[-3%] top-[10%] flex h-[85%] w-[28%] flex-col justify-around">
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-12 rounded-full border border-white/20 bg-gradient-to-r from-[#303d49] to-[#10151d] shadow-lg"
+                    />
+                  ))}
+                </div>
+
+                <div className="absolute bottom-8 left-0 right-0 text-center text-xs font-bold tracking-[5px] text-[#ff9a69]">
+                  THINK · CREATE · GROW
+                </div>
 
               </div>
-
-              <div className="absolute right-[-3%] top-[10%] flex h-[85%] w-[28%] flex-col justify-around">
-                {Array.from({ length: 7 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-12 rounded-full border border-white/20 bg-gradient-to-r from-[#303d49] to-[#10151d] shadow-lg"
-                  />
-                ))}
-              </div>
-
-              <div className="absolute bottom-8 left-0 right-0 text-center text-xs font-bold tracking-[5px] text-[#ff9a69]">
-                THINK · CREATE · GROW
-              </div>
-
             </div>
 
-            {/* Floating card 1 */}
-            <div className="absolute left-0 top-[15%] w-48 rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-xl">✦</span>
-                <span className="text-sm font-bold">AI Strategy</span>
+            {/* Cards: stacked cleanly on mobile, floating on sm+ */}
+            <div className="mt-6 grid w-full gap-3 sm:mt-0 sm:contents">
+              {/* Floating card 1 */}
+              <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur sm:absolute sm:left-0 sm:top-[15%] sm:w-44 md:w-48">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-xl">✦</span>
+                  <span className="text-sm font-bold">AI Strategy</span>
+                </div>
+                <p className="text-xs leading-5 text-gray-500">
+                  Turn your ideas into smarter marketing strategies.
+                </p>
               </div>
-              <p className="text-xs leading-5 text-gray-500">
-                Turn your ideas into smarter marketing strategies.
-              </p>
-            </div>
 
-            {/* Floating card 2 */}
-            <div className="absolute right-0 top-[43%] w-48 rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-xl">✎</span>
-                <span className="text-sm font-bold">Content Studio</span>
+              {/* Floating card 2 */}
+              <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur sm:absolute sm:right-0 sm:top-[43%] sm:w-44 md:w-48">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-xl">✎</span>
+                  <span className="text-sm font-bold">Content Studio</span>
+                </div>
+                <p className="text-xs leading-5 text-gray-500">
+                  Create engaging content for every platform.
+                </p>
               </div>
-              <p className="text-xs leading-5 text-gray-500">
-                Create engaging content for every platform.
-              </p>
-            </div>
 
-            {/* Floating card 3 */}
-            <div className="absolute bottom-[8%] left-[4%] w-48 rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-xl">↗</span>
-                <span className="text-sm font-bold">Smart Growth</span>
+              {/* Floating card 3 */}
+              <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-xl backdrop-blur sm:absolute sm:bottom-[8%] sm:left-[4%] sm:w-44 md:w-48">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-xl">↗</span>
+                  <span className="text-sm font-bold">Smart Growth</span>
+                </div>
+                <p className="text-xs leading-5 text-gray-500">
+                  Learn from your audience and improve results.
+                </p>
               </div>
-              <p className="text-xs leading-5 text-gray-500">
-                Learn from your audience and improve results.
-              </p>
             </div>
 
           </div>
@@ -287,7 +356,8 @@ function LandingPage() {
               Create with purpose and make better marketing decisions.
             </p>
             <button
-              onClick={() => navigate("/login")}
+              type="button"
+              onClick={() => navigate(loggedIn ? "/dashboard" : "/login")}
               className="mt-7 rounded-full bg-[#ed683c] px-7 py-3 font-bold text-white transition hover:bg-[#d9542c]"
             >
               Explore Dashboard →
@@ -336,6 +406,7 @@ function LandingPage() {
             Start building your brand strategy with your AI marketing partner.
           </p>
           <button
+            type="button"
             onClick={() => navigate("/register")}
             className="mt-8 rounded-full bg-white px-8 py-4 font-bold text-[#ed683c] shadow-lg transition hover:-translate-y-1"
           >
@@ -376,6 +447,13 @@ const NAV_ITEMS = [
 // ==========================================
 
 function AppLayout({ children }) {
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    localStorage.removeItem("contentmind_user");
+    navigate("/login", { replace: true });
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-white">
 
@@ -409,12 +487,13 @@ function AppLayout({ children }) {
             ))}
           </nav>
 
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={handleLogout}
             className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
             Logout
-          </Link>
+          </button>
 
         </div>
       </header>
@@ -441,25 +520,41 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* APPLICATION PAGES */}
+        {/* PROTECTED APPLICATION PAGES */}
         <Route
           path="/dashboard"
-          element={<AppLayout><Dashboard /></AppLayout>}
+          element={
+            <ProtectedRoute>
+              <AppLayout><Dashboard /></AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/brand-setup"
-          element={<AppLayout><BrandSetup /></AppLayout>}
+          element={
+            <ProtectedRoute>
+              <AppLayout><BrandSetup /></AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/memory"
-          element={<AppLayout><MemoryCenter /></AppLayout>}
+          element={
+            <ProtectedRoute>
+              <AppLayout><MemoryCenter /></AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/studio"
-          element={<AppLayout><ContentStudio /></AppLayout>}
+          element={
+            <ProtectedRoute>
+              <AppLayout><ContentStudio /></AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         {/* FALLBACK */}

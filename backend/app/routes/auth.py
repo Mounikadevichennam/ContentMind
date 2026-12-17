@@ -4,14 +4,16 @@ import hashlib
 import hmac
 import html
 import os
+import re
 import secrets
 import smtplib
 import ssl
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -21,6 +23,15 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 OTP_EXPIRE_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
+MAX_NAME_LENGTH = 120
+MAX_EMAIL_LENGTH = 255
+MAX_PASSWORD_LENGTH = 256
+
+EMAIL_REGEX = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+"
+    r"@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
 
 
 class RegisterRequest(BaseModel):
@@ -61,6 +72,11 @@ class MessageResponse(BaseModel):
     message: str
 
 
+def _utc_now_naive() -> datetime:
+    """Return current UTC time without tzinfo to match naive DB DateTime columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def _hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
     derived = hashlib.pbkdf2_hmac(
@@ -87,8 +103,12 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 
 def _normalize_email(email: str) -> str:
     cleaned = email.strip().lower()
-    parts = cleaned.split("@")
-    if len(parts) != 2 or not parts[0] or "." not in parts[1]:
+    if (
+        not cleaned
+        or len(cleaned) > MAX_EMAIL_LENGTH
+        or ".." in cleaned
+        or not EMAIL_REGEX.fullmatch(cleaned)
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please enter a valid email address.",
@@ -178,10 +198,22 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
             detail="Name is required.",
         )
 
+    if len(name) > MAX_NAME_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Name must be at most {MAX_NAME_LENGTH} characters.",
+        )
+
     if len(req.password) < 8:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must contain at least 8 characters.",
+        )
+
+    if len(req.password) > MAX_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must be at most {MAX_PASSWORD_LENGTH} characters.",
         )
 
     email = _normalize_email(req.email)
@@ -198,9 +230,16 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
         email=email,
         password_hash=_hash_password(req.password),
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An account with this email already exists.",
+        ) from exc
 
     return AuthResponse(
         message="Account created successfully!",
@@ -238,7 +277,24 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
     if not user:
         return MessageResponse(message=generic_message)
 
-    # Mundu unna unused OTPs ni invalidate cheyadam
+    otp = f"{secrets.randbelow(1_000_000):06d}"
+
+    try:
+        _send_reset_otp_email(email, otp, user.name)
+    except RuntimeError as exc:
+        print(f"[Auth SMTP Config Error] {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Email service is temporarily unavailable. Please try again later.",
+        ) from exc
+    except Exception as exc:
+        print(f"[Auth SMTP Error] {type(exc).__name__}: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not send reset email right now. Please try again later.",
+        ) from exc
+
+    # Email send success ayyaka matrame old OTPs invalidate chesi kotha OTP save cheyadam
     (
         db.query(PasswordResetOTP)
         .filter(
@@ -248,35 +304,15 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
         .update({"used": True}, synchronize_session=False)
     )
 
-    otp = f"{secrets.randbelow(1_000_000):06d}"
     otp_entry = PasswordResetOTP(
         email=email,
         otp_hash=_hash_password(otp),
-        expires_at=datetime.utcnow() + timedelta(minutes=OTP_EXPIRE_MINUTES),
+        expires_at=_utc_now_naive() + timedelta(minutes=OTP_EXPIRE_MINUTES),
         used=False,
         attempts=0,
     )
     db.add(otp_entry)
     db.commit()
-    db.refresh(otp_entry)
-
-    try:
-        _send_reset_otp_email(email, otp, user.name)
-    except RuntimeError as exc:
-        db.delete(otp_entry)
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
-        )
-    except Exception as exc:
-        print(f"[Auth SMTP Error] {type(exc).__name__}: {exc}")
-        db.delete(otp_entry)
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Could not send reset email right now. Check SMTP settings and backend logs.",
-        )
 
     return MessageResponse(message=generic_message)
 
@@ -297,6 +333,12 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must contain at least 8 characters.",
+        )
+
+    if len(req.new_password) > MAX_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must be at most {MAX_PASSWORD_LENGTH} characters.",
         )
 
     user = db.query(User).filter(User.email == email).first()
@@ -321,7 +363,7 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
             detail="Invalid or expired reset code. Please request a new one.",
         )
 
-    if datetime.utcnow() > otp_record.expires_at:
+    if _utc_now_naive() > otp_record.expires_at:
         otp_record.used = True
         db.commit()
         raise HTTPException(
