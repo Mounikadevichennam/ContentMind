@@ -1,4 +1,6 @@
 
+// Owner: Manohar. Purpose: compose the ContentMind UI and page navigation.
+
 import {
   BrowserRouter,
   Routes,
