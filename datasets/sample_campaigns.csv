@@ -1,2 +1,11 @@
-campaign_name,channel,goal,audience
-Sample launch,blog,awareness,early adopters
+campaign_id,platform,content_type,topic,caption,posted_date,impressions,likes,comments,shares,engagement_rate,audience_feedback
+camp_001,Instagram,Reel,Quick Brew Hacks for Busy Mornings,"Brew café-style coffee in 60 seconds before your 9 AM standup!",2026-10-05,12000,720,95,85,7.50,"Loved the 15-second pour-over tip! Super practical."
+camp_002,Instagram,Carousel,Bean Origin & Flavor Notes,"Why Ethiopian Arabica tastes like berries and dark chocolate.",2026-10-09,9500,480,62,48,6.21,"Very informative slides, saved for later."
+camp_003,Facebook,Static Post,Generic Discount Promo,"Flat 10% off all coffee bags this week. Order now.",2026-10-12,8000,85,8,7,1.25,"Felt too salesy, scrolled past."
+camp_004,Instagram,Reel,Cold Brew Recipe at Home,"No fancy machine needed—just glass jar, coarse grind, and 12 hours.",2026-10-16,15000,980,140,155,8.50,"Tried this over the weekend and it was amazing!"
+camp_005,LinkedIn,Text Post,Founder Story & Sustainable Sourcing,"How we partnered directly with Chikmagalur coffee farmers.",2026-10-20,6200,310,45,32,6.24,"Great mission! Love supporting direct-trade brands."
+camp_006,Instagram,Static Post,Stock Coffee Cup Photo,"Good morning! Have a great Monday with BeanCraft.",2026-10-24,7500,92,10,5,1.43,"Generic post, nothing new or engaging."
+camp_007,Instagram,Carousel,Student Coffee Budget Guide,"Stop spending ₹300 a day at cafes—brew at ₹25 per cup.",2026-10-28,11000,620,88,112,7.45,"As a college student, this literally saved my budget."
+camp_008,Facebook,Static Post,Product Spec Sheet,"250g pouch. Medium roast. 100% Arabica. Ships in 3 days.",2026-11-02,6800,70,5,4,1.16,"Boring format, needs a better hook or visual."
+camp_009,Instagram,Reel,Latte Art Basics in 30 Seconds,"3 simple pours to stop ruining your morning cappuccino.",2026-11-06,14200,890,115,130,7.99,"Best tutorial reel this week! Sharing with friends."
+camp_010,LinkedIn,Carousel,Productivity & Caffeine Timing,"Why drinking coffee at 9:30 AM beats 7:00 AM for focus.",2026-11-10,8400,410,54,48,6.10,"Science-backed tips always perform well on LinkedIn."
