@@ -1,27 +1,40 @@
-
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../services/api";
 
 export default function Register() {
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
 
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+      setError("Passwords do not match!");
       return;
     }
 
     if (password.length < 8) {
-      alert("Password must contain at least 8 characters.");
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
-    alert("Registration UI is ready. Backend account creation needs to be connected.");
+    setLoading(true);
+    try {
+      const data = await registerUser({ name, email, password });
+      localStorage.setItem("contentmind_user", JSON.stringify(data.user));
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Registration failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -80,7 +93,7 @@ export default function Register() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your full name"
-                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm text-[#29283d] placeholder:text-gray-400 caret-orange-500 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
               />
             </div>
 
@@ -94,7 +107,7 @@ export default function Register() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm text-[#29283d] placeholder:text-gray-400 caret-orange-500 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
               />
             </div>
 
@@ -109,7 +122,7 @@ export default function Register() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
-                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm text-[#29283d] placeholder:text-gray-400 caret-orange-500 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
               />
             </div>
 
@@ -123,15 +136,22 @@ export default function Register() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Enter your password again"
-                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3 text-sm text-[#29283d] placeholder:text-gray-400 caret-orange-500 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
               />
             </div>
 
+            {error && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                {error}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5"
+              disabled={loading}
+              className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Create My Account →
+              {loading ? "Creating Account..." : "Create My Account →"}
             </button>
           </form>
 

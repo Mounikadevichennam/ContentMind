@@ -51,7 +51,16 @@ def get_brands(db: Session = Depends(get_db)):
     return db.query(Brand).order_by(Brand.id.desc()).all()
 
 
-# 3. Oka specific brand details ni ID dwara techukovadaniki
+# 3. Latest ga create chesina brand ni techukovadaniki (/{brand_id} kante paine undali!)
+@router.get("/latest", response_model=BrandResponse)
+def get_latest_brand(db: Session = Depends(get_db)):
+    brand = db.query(Brand).order_by(Brand.id.desc()).first()
+    if not brand:
+        raise HTTPException(status_code=404, detail="No brand found yet. Create a brand first.")
+    return brand
+
+
+# 4. Oka specific brand details ni ID dwara techukovadaniki
 @router.get("/{brand_id}", response_model=BrandResponse)
 def get_brand(brand_id: int, db: Session = Depends(get_db)):
     brand = db.query(Brand).filter(Brand.id == brand_id).first()

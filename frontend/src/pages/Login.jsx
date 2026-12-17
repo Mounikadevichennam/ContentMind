@@ -1,17 +1,141 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { loginUser, forgotPassword, resetPassword } from "../services/api";
 
 export default function Login() {
   const navigate = useNavigate();
+  const [mode, setMode] = useState("login"); // "login" | "forgot" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    alert("Login UI is ready. Backend authentication needs to be connected.");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  function switchMode(nextMode) {
+    setError("");
+    setSuccess("");
+    setMode(nextMode);
   }
+
+  async function handleLoginSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      const data = await loginUser({ email: email.trim(), password });
+      localStorage.setItem("contentmind_user", JSON.stringify(data.user));
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Invalid email or password.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleForgotSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      const cleanedEmail = email.trim();
+      const data = await forgotPassword(cleanedEmail);
+      setEmail(cleanedEmail);
+      setOtp("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setSuccess(
+        data.message ||
+          "If an account exists with this email, a 6-digit reset code has been sent."
+      );
+      setMode("reset");
+    } catch (err) {
+      setError(err.message || "Could not send reset code. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendCode() {
+    const cleanedEmail = email.trim();
+    if (!cleanedEmail) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setResending(true);
+
+    try {
+      const data = await forgotPassword(cleanedEmail);
+      setSuccess(
+        data.message || "A new 6-digit reset code has been sent to your email."
+      );
+    } catch (err) {
+      setError(err.message || "Could not resend reset code. Please try again.");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  async function handleResetSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    const cleanedOtp = otp.trim();
+    if (cleanedOtp.length !== 6) {
+      setError("Please enter the 6-digit reset code.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setError("Passwords do not match!");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const data = await resetPassword({
+        email: email.trim(),
+        otp: cleanedOtp,
+        new_password: newPassword,
+      });
+      setOtp("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPassword("");
+      setMode("login");
+      setSuccess(
+        data.message ||
+          "Password reset successfully! You can now sign in with your new password."
+      );
+    } catch (err) {
+      setError(err.message || "Invalid or expired reset code.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3.5 text-sm text-[#29283d] placeholder:text-gray-400 caret-orange-500 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#fffaf2] px-5 py-12">
@@ -49,68 +173,247 @@ export default function Login() {
               ✦
             </div>
             <h2 className="text-3xl font-black text-[#29283d]">
-              Welcome Back!
+              {mode === "login" && "Welcome Back!"}
+              {mode === "forgot" && "Reset Password"}
+              {mode === "reset" && "Set New Password"}
             </h2>
             <p className="mt-2 text-sm text-gray-500">
-              Sign in to continue to your ContentMind workspace.
+              {mode === "login" &&
+                "Sign in to continue to your ContentMind workspace."}
+              {mode === "forgot" &&
+                "Enter your registered email and we'll send a 6-digit reset code."}
+              {mode === "reset" &&
+                "Enter the 6-digit code from your email and choose a new password."}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Email Address
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3.5 text-sm outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Password
-              </label>
-              <div className="relative">
+          {/* LOGIN FORM */}
+          {mode === "login" && (
+            <form onSubmit={handleLoginSubmit} className="mt-8 space-y-5">
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Email Address
+                </label>
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type="email"
                   required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full rounded-xl border border-gray-200 bg-[#fffdfa] px-4 py-3.5 pr-16 text-sm outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
                 />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className={`${inputClass} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-orange-600"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-orange-600"
+                  className="text-sm font-semibold text-orange-600 hover:text-orange-700"
+                  onClick={() => switchMode("forgot")}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  Forgot password?
                 </button>
               </div>
-            </div>
 
-            <div className="flex justify-end">
+              {success && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                  {success}
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 hover:shadow-orange-200 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Signing In..." : "Sign In →"}
+              </button>
+            </form>
+          )}
+
+          {/* FORGOT PASSWORD FORM */}
+          {mode === "forgot" && (
+            <form onSubmit={handleForgotSubmit} className="mt-8 space-y-5">
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Registered Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
+                />
+              </div>
+
+              {error && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 hover:shadow-orange-200 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Sending Code..." : "Send Reset Code →"}
+              </button>
+
               <button
                 type="button"
-                className="text-sm font-semibold text-orange-600 hover:text-orange-700"
-                onClick={() => alert("Password reset will be available after backend authentication is connected.")}
+                onClick={() => switchMode("login")}
+                className="w-full text-center text-sm font-semibold text-orange-600 hover:underline"
               >
-                Forgot password?
+                ← Back to Sign In
               </button>
-            </div>
+            </form>
+          )}
 
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 hover:shadow-orange-200"
-            >
-              Sign In →
-            </button>
-          </form>
+          {/* RESET PASSWORD (OTP) FORM */}
+          {mode === "reset" && (
+            <form onSubmit={handleResetSubmit} className="mt-8 space-y-4">
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-sm font-semibold text-gray-700">
+                    6-Digit Reset Code
+                  </label>
+                  <button
+                    type="button"
+                    disabled={resending || loading}
+                    onClick={handleResendCode}
+                    className="text-xs font-bold text-orange-600 hover:underline disabled:opacity-50"
+                  >
+                    {resending ? "Sending..." : "Resend Code"}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                  value={otp}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="123456"
+                  className={`${inputClass} text-center font-bold tracking-[6px]`}
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className={`${inputClass} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-orange-600"
+                  >
+                    {showNewPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Confirm New Password
+                </label>
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Enter new password again"
+                  className={inputClass}
+                />
+              </div>
+
+              {success && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                  {success}
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 hover:shadow-orange-200 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Resetting Password..." : "Reset Password →"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchMode("login")}
+                className="w-full text-center text-sm font-semibold text-orange-600 hover:underline"
+              >
+                ← Back to Sign In
+              </button>
+            </form>
+          )}
 
           <p className="mt-8 text-center text-sm text-gray-500">
             Don't have an account?{" "}
@@ -127,4 +430,3 @@ export default function Login() {
     </div>
   );
 }
-
