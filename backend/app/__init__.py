@@ -1,1 +1,1 @@
-"""ContentMind API application."""
+"""ContentMind API application. Owner: Mounika."""

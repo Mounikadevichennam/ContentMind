@@ -1,3 +1,4 @@
+# Backend runtime dependencies. Owner: Mounika.
 fastapi
 uvicorn
 sqlalchemy

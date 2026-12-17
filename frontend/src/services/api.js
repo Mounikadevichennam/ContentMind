@@ -1,4 +1,6 @@
 
+// Owner: Manohar. Purpose: provide the frontend API client.
+
 import axios from "axios";
 
 // ------------------------------------
@@ -6,7 +8,9 @@ import axios from "axios";
 // ------------------------------------
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:8000";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -31,11 +35,13 @@ api.interceptors.response.use(
 
     console.error("API Error:", message);
 
-    return Promise.reject(new Error(
-      typeof message === "string"
-        ? message
-        : JSON.stringify(message)
-    ));
+    return Promise.reject(
+      new Error(
+        typeof message === "string"
+          ? message
+          : JSON.stringify(message)
+      )
+    );
   }
 );
 

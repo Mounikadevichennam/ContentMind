@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { createBrand } from "../services/api";
 
+// Owner: Manohar. Purpose: render the brand setup page.
+
 const platforms = [
   "Instagram",
   "Facebook",
@@ -111,10 +113,8 @@ export default function BrandSetup() {
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-8 text-white sm:px-8">
-
       <div className="mx-auto max-w-5xl">
 
-        {/* Header */}
         <div className="mb-8">
           <div className="mb-3 inline-flex rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300">
             CONTENTMIND AI
@@ -130,7 +130,6 @@ export default function BrandSetup() {
           </p>
         </div>
 
-        {/* Form */}
         <form
           onSubmit={handleSubmit}
           className="space-y-8 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-2xl sm:p-8"
@@ -143,11 +142,8 @@ export default function BrandSetup() {
             </h2>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
-                <label className={labelClass}>
-                  Brand Name *
-                </label>
+                <label className={labelClass}>Brand Name *</label>
                 <input
                   name="brand_name"
                   value={form.brand_name}
@@ -159,9 +155,7 @@ export default function BrandSetup() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Industry *
-                </label>
+                <label className={labelClass}>Industry *</label>
                 <input
                   name="industry"
                   value={form.industry}
@@ -171,13 +165,12 @@ export default function BrandSetup() {
                   required
                 />
               </div>
-
             </div>
           </section>
 
           <div className="border-t border-slate-800" />
 
-          {/* Audience */}
+          {/* Target Audience */}
           <section>
             <h2 className="mb-5 text-xl font-semibold">
               02. Target Audience
@@ -241,7 +234,6 @@ export default function BrandSetup() {
             </p>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-
               {platforms.map((platform) => (
                 <label
                   key={platform}
@@ -259,12 +251,12 @@ export default function BrandSetup() {
                     }
                     className="accent-violet-500"
                   />
+
                   <span className="text-sm font-medium">
                     {platform}
                   </span>
                 </label>
               ))}
-
             </div>
           </section>
 
@@ -281,7 +273,6 @@ export default function BrandSetup() {
             </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
-
               {goals.map((goal) => (
                 <label
                   key={goal}
@@ -299,12 +290,12 @@ export default function BrandSetup() {
                     }
                     className="accent-violet-500"
                   />
+
                   <span className="text-sm font-medium">
                     {goal}
                   </span>
                 </label>
               ))}
-
             </div>
           </section>
 
@@ -353,9 +344,7 @@ export default function BrandSetup() {
             disabled={loading}
             className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-4 font-semibold text-white shadow-lg transition hover:from-violet-500 hover:to-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading
-              ? "Saving Brand Profile..."
-              : "Save Brand Profile →"}
+            {loading ? "Saving Brand Profile..." : "Save Brand Profile →"}
           </button>
 
         </form>

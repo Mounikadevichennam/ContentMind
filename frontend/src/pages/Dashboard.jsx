@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 
+// Owner: Manohar. Purpose: render the strategy dashboard page.
+
 const stats = [
   {
     title: "Total Impressions",
@@ -64,10 +66,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-8 text-white sm:px-8">
-
       <div className="mx-auto max-w-7xl space-y-8">
-
-        {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-medium text-violet-400">
@@ -94,7 +93,6 @@ export default function Dashboard() {
           </select>
         </div>
 
-        {/* Stats */}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map((stat) => (
             <div
@@ -102,34 +100,25 @@ export default function Dashboard() {
               className="rounded-2xl border border-slate-800 bg-slate-900 p-6 transition hover:border-violet-500/50"
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-400">
-                  {stat.title}
-                </p>
-
+                <p className="text-sm text-slate-400">{stat.title}</p>
                 <span className="text-2xl">{stat.icon}</span>
               </div>
 
-              <h2 className="mt-5 text-3xl font-bold">
-                {stat.value}
-              </h2>
+              <h2 className="mt-5 text-3xl font-bold">{stat.value}</h2>
 
-              <p className="mt-2 text-sm text-emerald-400">
-                {stat.change}
-              </p>
+              <p className="mt-2 text-sm text-emerald-400">{stat.change}</p>
             </div>
           ))}
         </div>
 
-        {/* Performance Section */}
         <div className="grid gap-6 lg:grid-cols-3">
-
           <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 lg:col-span-2">
-
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold">
                   Performance Overview
                 </h2>
+
                 <p className="mt-1 text-sm text-slate-400">
                   Sample campaign performance data
                 </p>
@@ -162,23 +151,17 @@ export default function Dashboard() {
               <span>Week 3</span>
               <span>Week 4</span>
             </div>
-
           </div>
 
-          {/* AI Insights */}
           <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/60 to-slate-900 p-6">
-
             <div className="flex items-center gap-3">
               <span className="text-2xl">✨</span>
-              <h2 className="text-xl font-semibold">
-                AI Insights
-              </h2>
+              <h2 className="text-xl font-semibold">AI Insights</h2>
             </div>
 
             <p className="mt-5 text-sm leading-7 text-slate-300">
-              Your sample performance data suggests that visual
-              content and customer stories are strong formats
-              worth exploring.
+              Your sample performance data suggests that visual content and
+              customer stories are strong formats worth exploring.
             </p>
 
             <div className="mt-5 rounded-xl border border-violet-500/20 bg-slate-900/60 p-4">
@@ -187,8 +170,8 @@ export default function Dashboard() {
               </p>
 
               <p className="mt-2 text-sm leading-6 text-slate-400">
-                Experiment with educational reels and customer
-                success stories to improve audience engagement.
+                Experiment with educational reels and customer success stories
+                to improve audience engagement.
               </p>
             </div>
 
@@ -196,16 +179,11 @@ export default function Dashboard() {
               Demo insight · Not generated from live campaign data
             </p>
           </div>
-
         </div>
 
-        {/* Campaign Table */}
         <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-
           <div className="border-b border-slate-800 p-6">
-            <h2 className="text-xl font-semibold">
-              Recent Campaigns
-            </h2>
+            <h2 className="text-xl font-semibold">Recent Campaigns</h2>
 
             <p className="mt-1 text-sm text-slate-400">
               Review your latest marketing activities.
@@ -214,7 +192,6 @@ export default function Dashboard() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-left text-sm">
-
               <thead className="bg-slate-950 text-slate-400">
                 <tr>
                   <th className="p-4">Campaign</th>
@@ -231,9 +208,7 @@ export default function Dashboard() {
                     key={campaign.name}
                     className="border-t border-slate-800 hover:bg-slate-800/40"
                   >
-                    <td className="p-4 font-medium">
-                      {campaign.name}
-                    </td>
+                    <td className="p-4 font-medium">{campaign.name}</td>
 
                     <td className="p-4 text-slate-400">
                       {campaign.platform}
@@ -248,28 +223,26 @@ export default function Dashboard() {
                     </td>
 
                     <td className="p-4">
-                      <span className={`rounded-full px-3 py-1 text-xs ${
-                        campaign.status === "Successful"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : "bg-amber-500/10 text-amber-400"
-                      }`}>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs ${
+                          campaign.status === "Successful"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
                         {campaign.status}
                       </span>
                     </td>
                   </tr>
                 ))}
               </tbody>
-
             </table>
           </div>
-
         </div>
 
-        {/* Footer */}
         <p className="pb-5 text-center text-xs text-slate-600">
           ContentMind AI · Intelligent Marketing Strategy
         </p>
-
       </div>
     </div>
   );

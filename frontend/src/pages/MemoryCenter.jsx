@@ -1,23 +1,29 @@
 
+ // Owner: Manohar. Purpose: render the memory center page.
+
 const memoryData = {
   summary:
     "Your brand performs best with educational, engaging content that solves audience problems. Short-form videos and practical tips are strong content opportunities.",
+
   topFormats: [
     { name: "Short-form videos", detail: "Strong engagement potential" },
     { name: "Educational carousels", detail: "Good for explaining ideas" },
     { name: "Practical tips", detail: "Useful and easy to share" },
   ],
+
   flopPatterns: [
     "Overly promotional content",
     "Long captions without a clear hook",
     "Posts without a clear call to action",
   ],
+
   audiencePreferences: [
     "Actionable advice",
     "Simple explanations",
     "Relatable examples",
     "Visually engaging content",
   ],
+
   contentGaps: [
     "Step-by-step tutorials",
     "Frequently asked questions",
@@ -30,6 +36,7 @@ function InsightCard({ title, items, color }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-slate-900 p-6">
       <h3 className="mb-4 text-lg font-semibold text-white">{title}</h3>
+
       <div className="space-y-3">
         {items.map((item, index) => (
           <div
@@ -53,9 +60,11 @@ export default function MemoryCenter() {
           <p className="mb-2 text-sm font-medium text-violet-400">
             AI MEMORY & LEARNING
           </p>
+
           <h1 className="text-3xl font-bold md:text-4xl">
             Memory Center
           </h1>
+
           <p className="mt-2 text-slate-400">
             Review the insights and context your agent remembers.
           </p>
@@ -65,9 +74,11 @@ export default function MemoryCenter() {
           <h2 className="mb-3 text-lg font-semibold text-violet-300">
             AI Memory Summary
           </h2>
+
           <p className="leading-7 text-slate-300">
             {memoryData.summary}
           </p>
+
           <p className="mt-4 text-xs text-slate-500">
             Sample insight — backend memory data is not connected yet.
           </p>

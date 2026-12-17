@@ -1,0 +1,19 @@
+{
+  "brand_name": "BeanCraft Roasters",
+  "industry": "Coffee and Beverages",
+  "target_audience": "Coffee lovers, college students, and young professionals aged 18-32",
+  "brand_voice": "friendly, warm, professional, and informative",
+  "platforms": ["Instagram", "LinkedIn", "Facebook"],
+  "marketing_goals": [
+    "increase brand awareness",
+    "increase customer engagement",
+    "build customer trust",
+    "increase coffee sales"
+  ],
+  "products": [
+    "Single-Origin Arabica Beans",
+    "Cold Brew Concentrate",
+    "Pour-Over Starter Kit",
+    "Artisan Ground Coffee"
+  ]
+}

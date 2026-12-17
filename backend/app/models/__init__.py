@@ -1,1 +1,54 @@
-"""SQLAlchemy models."""
+"""SQLAlchemy models. Owner: Mounika."""
+from datetime import datetime
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+from app.database import Base
+
+
+class Brand(Base):
+    __tablename__ = "brands"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brand_name = Column(String(150), nullable=False)
+    industry = Column(String(100), nullable=False)
+    target_audience = Column(Text, nullable=False)
+    brand_voice = Column(String(150), nullable=False)
+    platforms = Column(JSON, default=list)
+    marketing_goals = Column(JSON, default=list)
+    products = Column(JSON, default=list)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brand_id = Column(Integer, ForeignKey("brands.id"), nullable=False)
+    campaign_id = Column(String(50), nullable=True)
+    platform = Column(String(50), nullable=False)
+    content_type = Column(String(50), nullable=False)
+    topic = Column(String(200), nullable=False)
+    caption = Column(Text, nullable=True)
+    posted_date = Column(String(50), nullable=True)
+    impressions = Column(Integer, default=0)
+    likes = Column(Integer, default=0)
+    comments = Column(Integer, default=0)
+    shares = Column(Integer, default=0)
+    engagement_rate = Column(Float, default=0.0)
+    audience_feedback = Column(Text, nullable=True)
+
+
+class GeneratedContent(Base):
+    __tablename__ = "generated_contents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brand_id = Column(Integer, ForeignKey("brands.id"), nullable=False)
+    platform = Column(String(50), nullable=False)
+    content_type = Column(String(50), nullable=False)
+    topic = Column(String(200), nullable=False)
+    goal = Column(String(150), nullable=True)
+    caption = Column(Text, nullable=False)
+    hashtags = Column(JSON, default=list)
+    hook = Column(Text, nullable=True)
+    strategy_reasoning = Column(Text, nullable=True)
+    memory_used = Column(JSON, default=list)
+    created_at = Column(DateTime, default=datetime.utcnow)

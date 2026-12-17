@@ -1,4 +1,6 @@
 
+
+
 // Owner: Manohar. Purpose: compose the ContentMind UI and page navigation.
 
 import {
@@ -19,6 +21,7 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 
 import "./App.css";
+
 
 // ==========================================
 // LANDING PAGE

@@ -1,8 +1,12 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getLatestBrand, generateContent } from "../services/api";
 
+// Owner: Manohar. Purpose: render the content studio page.
+
 const PLATFORMS = ["LinkedIn", "Instagram", "X (Twitter)", "Facebook", "YouTube"];
+
 const CONTENT_TYPES = [
   "Carousel",
   "Short Video / Reel",
@@ -11,6 +15,7 @@ const CONTENT_TYPES = [
   "Thread",
   "Case Study",
 ];
+
 const GOALS = [
   "Brand Awareness",
   "Lead Generation",
@@ -37,11 +42,15 @@ export default function ContentStudio() {
 
   useEffect(() => {
     let active = true;
+
     async function loadBrand() {
       try {
         const data = await getLatestBrand();
+
         if (!active) return;
+
         setBrand(data);
+
         if (Array.isArray(data?.platforms) && data.platforms.length > 0) {
           setForm((prev) => ({ ...prev, platform: data.platforms[0] }));
         }
@@ -51,7 +60,9 @@ export default function ContentStudio() {
         if (active) setLoadingBrand(false);
       }
     }
+
     loadBrand();
+
     return () => {
       active = false;
     };
@@ -64,10 +75,12 @@ export default function ContentStudio() {
 
   const handleGenerate = async (e) => {
     e.preventDefault();
+
     if (!brand?.id) {
       setError("Please set up a brand profile before generating content.");
       return;
     }
+
     if (!form.topic.trim()) {
       setError("Please enter a campaign topic or angle.");
       return;
@@ -75,6 +88,7 @@ export default function ContentStudio() {
 
     setGenerating(true);
     setError("");
+
     try {
       const response = await generateContent({
         brand_id: brand.id,
@@ -83,6 +97,7 @@ export default function ContentStudio() {
         topic: form.topic.trim(),
         goal: form.goal,
       });
+
       setResult(response);
     } catch (err) {
       setError(err.message || "Failed to generate content.");
@@ -93,22 +108,25 @@ export default function ContentStudio() {
 
   const copyText = async (text, fieldName) => {
     if (!text) return;
+
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(fieldName);
       setTimeout(() => setCopiedField(""), 2000);
     } catch {
-      // Fallback ignored
+      setError("Could not copy text. Please copy it manually.");
     }
   };
 
   const formatHashtags = (hashtags) => {
     if (!hashtags) return "";
+
     if (Array.isArray(hashtags)) {
       return hashtags
         .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
         .join(" ");
     }
+
     return String(hashtags);
   };
 
@@ -132,10 +150,12 @@ export default function ContentStudio() {
         <h2 className="text-xl font-semibold text-slate-900">
           No Active Brand Profile Found
         </h2>
+
         <p className="mt-2 text-sm text-slate-600">
           Configure your brand voice, audience, and products first so Groq AI
           and Hindsight Memory can tailor your content.
         </p>
+
         <Link
           to="/brand-setup"
           className="mt-5 inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
@@ -153,6 +173,7 @@ export default function ContentStudio() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Content Studio
           </h1>
+
           <p className="text-sm text-slate-600">
             Generating brand-aligned posts for{" "}
             <span className="font-semibold text-indigo-600">
@@ -161,6 +182,7 @@ export default function ContentStudio() {
             powered by Hindsight Memory &amp; Groq AI
           </p>
         </div>
+
         <span className="inline-flex w-fit items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
           Voice: {brand.brand_voice || "Default"}
         </span>
@@ -185,6 +207,7 @@ export default function ContentStudio() {
             <label className="block text-sm font-medium text-slate-700">
               Platform
             </label>
+
             <select
               name="platform"
               value={form.platform}
@@ -205,6 +228,7 @@ export default function ContentStudio() {
             <label className="block text-sm font-medium text-slate-700">
               Content Format
             </label>
+
             <select
               name="content_type"
               value={form.content_type}
@@ -223,6 +247,7 @@ export default function ContentStudio() {
             <label className="block text-sm font-medium text-slate-700">
               Marketing Goal
             </label>
+
             <select
               name="goal"
               value={form.goal}
@@ -241,6 +266,7 @@ export default function ContentStudio() {
             <label className="block text-sm font-medium text-slate-700">
               Topic / Campaign Angle
             </label>
+
             <textarea
               name="topic"
               rows={4}
@@ -273,10 +299,19 @@ export default function ContentStudio() {
               <p className="text-base font-medium text-slate-700">
                 Ready to draft your next high-performing post
               </p>
+
               <p className="mt-1 max-w-md text-sm text-slate-500">
                 Fill in your platform, format, and topic on the left. ContentMind
                 will pull winning patterns from Hindsight Memory to craft the
                 hook, caption, and strategy breakdown.
+              </p>
+            </div>
+          )}
+
+          {generating && (
+            <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center">
+              <p className="text-sm text-slate-600">
+                Creating your brand-aligned content...
               </p>
             </div>
           )}
@@ -289,10 +324,12 @@ export default function ContentStudio() {
                     <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                       {form.platform}
                     </span>
+
                     <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
                       {form.content_type}
                     </span>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => copyText(fullPostText, "full")}
@@ -308,6 +345,7 @@ export default function ContentStudio() {
                       <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
                         Scroll-Stopping Hook
                       </span>
+
                       <button
                         type="button"
                         onClick={() => copyText(result.hook, "hook")}
@@ -316,6 +354,7 @@ export default function ContentStudio() {
                         {copiedField === "hook" ? "Copied" : "Copy"}
                       </button>
                     </div>
+
                     <p className="mt-1.5 text-sm font-semibold text-slate-900">
                       {result.hook}
                     </p>
@@ -327,6 +366,7 @@ export default function ContentStudio() {
                     <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Post Caption
                     </span>
+
                     <button
                       type="button"
                       onClick={() => copyText(result.caption, "caption")}
@@ -335,6 +375,7 @@ export default function ContentStudio() {
                       {copiedField === "caption" ? "Copied" : "Copy"}
                     </button>
                   </div>
+
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-800">
                     {result.caption}
                   </p>
@@ -355,6 +396,7 @@ export default function ContentStudio() {
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       AI Strategy Reasoning
                     </h3>
+
                     <p className="mt-2 text-sm leading-relaxed text-slate-700">
                       {result.strategy_reasoning}
                     </p>
@@ -366,6 +408,7 @@ export default function ContentStudio() {
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
                       Hindsight Memory Applied
                     </h3>
+
                     {Array.isArray(result.memory_used) ? (
                       <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-slate-700">
                         {result.memory_used.map((item, idx) => (

@@ -1,6 +1,6 @@
 # ContentMind – AI-Powered Content Strategy Agent
 
-ContentMind is a workspace for shaping brand-aware content strategies with an AI agent. This repository contains the frontend, API, AI integration, and starter campaign data.
+ContentMind is an AI-powered content strategy agent workspace for shaping brand-aware content. Each team member owns a separate top-level folder to reduce merge conflicts.
 
 ## Core technology
 
@@ -10,13 +10,24 @@ ContentMind is a workspace for shaping brand-aware content strategies with an AI
 - **Memory:** Hindsight Memory System
 - **Database:** PostgreSQL
 
+## Folder ownership
+
+| Folder | Owner | Scope |
+| --- | --- | --- |
+| `frontend/` | Manohar | React and Tailwind UI |
+| `backend/` | Mounika | FastAPI, PostgreSQL, APIs, and CSV processing |
+| `ai_engine/` | Madhulika | Groq LLM, strategy engine, and prompts |
+| `hindsight_engine/` | Nishitha | Hindsight Memory: retain, recall, and reflect |
+| `datasets/` | Rakesh | Sample data, CSVs, and metrics scripts |
+
 ## Project structure
 
 ```text
-frontend/   React application, pages, and API client
-backend/    FastAPI application, database setup, and API modules
-ai_engine/  LLM integration, strategy logic, and prompts
-datasets/   Sample campaign data
+frontend/          React application, pages, and API client
+backend/           FastAPI application, database setup, and API modules
+ai_engine/         Groq integration, strategy logic, and prompts
+hindsight_engine/  Hindsight memory integration and configuration
+datasets/          Sample brand and campaign data
 ```
 
 ## Getting started
