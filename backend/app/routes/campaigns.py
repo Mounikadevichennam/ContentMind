@@ -1,12 +1,23 @@
 import io
+import logging
+import sys
+from pathlib import Path
 from typing import List, Optional
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+# Root ContentMind folder ni Python path lo add chesthunnam (hindsight_engine import avvadaniki)
+ROOT_DIR = Path(__file__).resolve().parents[3]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from app.database import get_db
 from app.models import Brand, Campaign
+from hindsight_engine.memory_service import retain_memory
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/campaigns", tags=["Campaigns"])
 
@@ -40,7 +51,7 @@ async def upload_campaigns_csv(
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found. Create a brand first.")
 
-    if not file.filename or not file.filename.endswith(".csv"):
+    if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Please upload a valid .csv file")
 
     contents = await file.read()
@@ -52,7 +63,7 @@ async def upload_campaigns_csv(
     df.columns = [col.strip().lower().replace(" ", "_") for col in df.columns]
     df = df.fillna("")
 
-    saved_count = 0
+    saved_campaigns: List[Campaign] = []
     for _, row in df.iterrows():
         impressions = int(float(row["impressions"])) if str(row.get("impressions", "")).strip() else 0
         likes = int(float(row["likes"])) if str(row.get("likes", "")).strip() else 0
@@ -83,13 +94,43 @@ async def upload_campaigns_csv(
             audience_feedback=str(row.get("audience_feedback", "")) or None,
         )
         db.add(campaign)
-        saved_count += 1
+        saved_campaigns.append(campaign)
 
     db.commit()
+
+    # Upload ayina campaigns ni Hindsight memory lo kuda store chesthunnam
+    retained_count = 0
+    for camp in saved_campaigns:
+        outcome = "win" if camp.engagement_rate >= 3.0 else ("flop" if camp.engagement_rate < 2.0 else "average")
+        content = (
+            f"Campaign {camp.campaign_id or ''} ({outcome.upper()}): "
+            f"{camp.platform} {camp.content_type} on '{camp.topic}'. "
+            f"Engagement rate: {camp.engagement_rate}%. "
+            f"Caption: {camp.caption or 'N/A'}. "
+            f"Audience feedback: {camp.audience_feedback or 'None'}."
+        )
+        try:
+            retain_memory(
+                brand_id=brand_id,
+                content=content,
+                metadata={
+                    "type": "past_campaign",
+                    "outcome": outcome,
+                    "platform": camp.platform,
+                    "content_type": camp.content_type,
+                    "topic": camp.topic,
+                    "engagement_rate": camp.engagement_rate,
+                },
+            )
+            retained_count += 1
+        except Exception as exc:
+            logger.warning(f"Failed to retain campaign memory for {camp.campaign_id}: {exc}")
+
     return {
         "status": "success",
         "brand_id": brand_id,
-        "campaigns_uploaded": saved_count,
+        "campaigns_uploaded": len(saved_campaigns),
+        "memories_retained": retained_count,
     }
 
 
